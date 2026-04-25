@@ -9,23 +9,11 @@ The repository includes `Homo-GE2PE-Persian` as a git submodule, so the model
 code and bundled archives ship with the repo instead of being downloaded
 separately.
 
-## Setup With pyenv
+## Setup With venv
 
-Create a local Python environment with `pyenv` and `pyenv-virtualenv`:
-
-```bash
-pyenv install 3.11.9
-pyenv virtualenv 3.11.9 finglish-oc
-pyenv local finglish-oc
-python -m pip install --upgrade pip
-```
-
-If you use plain `pyenv` without `pyenv-virtualenv`, create a virtual
-environment after selecting the Python version:
+Create a local virtual environment with `venv`:
 
 ```bash
-pyenv install 3.11.9
-pyenv local 3.11.9
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
