@@ -1,0 +1,23 @@
+import unittest
+
+from fenglish import Converter, convert, detect_direction
+from fenglish.converter import Direction
+
+
+class ConverterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.converter = Converter()
+
+    def test_finglish_to_farsi_phrase(self) -> None:
+        self.assertEqual(self.converter.to_farsi("aseman abi"), "آسمان آبی")
+
+    def test_farsi_to_finglish_phrase(self) -> None:
+        self.assertEqual(self.converter.to_finglish("سلام"), "salam")
+
+    def test_auto_direction_detects_farsi(self) -> None:
+        self.assertEqual(detect_direction("سلام"), Direction.TO_FINGLISH)
+        self.assertEqual(convert("سلام"), "salam")
+
+
+if __name__ == "__main__":
+    unittest.main()
