@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from enum import Enum
 import re
 
+from .g2p import G2PUnavailableError, HomoGE2PEBackend
 from .lexicon import get_override_maps
 from .mappings import (
     FARSI_NORMALIZATION_MAP,
@@ -41,6 +42,18 @@ def convert(text: str, direction: Direction | str = Direction.AUTO) -> str:
 class Converter:
     """Best-effort transliterator for Farsi and Finglish text."""
 
+    prefer_g2p: bool = True
+    g2p_model_path: str | None = None
+    g2p_module_path: str | None = None
+    use_gpu: bool = False
+
+    def __post_init__(self) -> None:
+        self._g2p_backend = HomoGE2PEBackend(
+            model_path=self.g2p_model_path,
+            module_path=self.g2p_module_path,
+            use_gpu=self.use_gpu,
+        )
+
     def resolve_direction(self, text: str, direction: Direction | str) -> Direction:
         if isinstance(direction, str):
             direction = Direction(direction)
@@ -67,6 +80,15 @@ class Converter:
 
     def to_finglish(self, text: str) -> str:
         normalized = "".join(FARSI_NORMALIZATION_MAP.get(ch, ch) for ch in text)
+        if self.prefer_g2p:
+            try:
+                return self._g2p_backend.to_finglish(normalized)
+            except G2PUnavailableError:
+                pass
+
+        return self._heuristic_to_finglish(normalized)
+
+    def _heuristic_to_finglish(self, normalized: str) -> str:
         parts = []
         for token in FARSI_TOKEN_RE.findall(normalized):
             if token and all("\u0600" <= ch <= "\u06FF" or ch == "‌" for ch in token):

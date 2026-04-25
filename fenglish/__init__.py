@@ -1,5 +1,6 @@
 """Reusable Farsi <-> Finglish converter package."""
 
 from .converter import Converter, Direction, convert, detect_direction
+from .g2p import G2PUnavailableError
 
-__all__ = ["Converter", "Direction", "convert", "detect_direction"]
+__all__ = ["Converter", "Direction", "G2PUnavailableError", "convert", "detect_direction"]
