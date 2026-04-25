@@ -14,6 +14,10 @@ class ConverterTests(unittest.TestCase):
     def test_farsi_to_finglish_phrase(self) -> None:
         self.assertEqual(self.converter.to_finglish("سلام"), "salam")
 
+    def test_source_lexicon_word_pair(self) -> None:
+        self.assertEqual(self.converter.to_farsi("brand"), "برند")
+        self.assertEqual(self.converter.to_finglish("برند"), "berand")
+
     def test_auto_direction_detects_farsi(self) -> None:
         self.assertEqual(detect_direction("سلام"), Direction.TO_FINGLISH)
         self.assertEqual(convert("سلام"), "salam")
