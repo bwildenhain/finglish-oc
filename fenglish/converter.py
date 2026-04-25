@@ -1,0 +1,136 @@
+"""Core conversion logic reusable by CLI or GUI layers."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+import re
+
+from .mappings import (
+    FARSI_NORMALIZATION_MAP,
+    FARSI_TO_FINGLISH_OVERRIDES,
+    FARSI_TO_FINGLISH_SINGLE_CHAR,
+    FINGLISH_MULTI_CHAR,
+    FINGLISH_SINGLE_CHAR,
+    FINGLISH_TO_FARSI_OVERRIDES,
+)
+
+
+class Direction(str, Enum):
+    TO_FARSI = "to-farsi"
+    TO_FINGLISH = "to-finglish"
+    AUTO = "auto"
+
+
+LATIN_TOKEN_RE = re.compile(r"[A-Za-z']+|[^A-Za-z']+")
+FARSI_TOKEN_RE = re.compile(r"[آ-ی‌ء]+|[^آ-ی‌ء]+")
+
+
+def detect_direction(text: str) -> Direction:
+    has_farsi = any("\u0600" <= ch <= "\u06FF" for ch in text)
+    has_latin = any("a" <= ch.lower() <= "z" for ch in text)
+    if has_farsi and not has_latin:
+        return Direction.TO_FINGLISH
+    return Direction.TO_FARSI
+
+
+def convert(text: str, direction: Direction | str = Direction.AUTO) -> str:
+    return Converter().convert(text, direction)
+
+
+@dataclass
+class Converter:
+    """Best-effort transliterator for Farsi and Finglish text."""
+
+    def resolve_direction(self, text: str, direction: Direction | str) -> Direction:
+        if isinstance(direction, str):
+            direction = Direction(direction)
+        if direction is Direction.AUTO:
+            return detect_direction(text)
+        return direction
+
+    def convert(self, text: str, direction: Direction | str = Direction.AUTO) -> str:
+        resolved = self.resolve_direction(text, direction)
+        if resolved is Direction.TO_FARSI:
+            return self.to_farsi(text)
+        if resolved is Direction.TO_FINGLISH:
+            return self.to_finglish(text)
+        raise ValueError(f"Unsupported direction: {direction}")
+
+    def to_farsi(self, text: str) -> str:
+        parts = []
+        for token in LATIN_TOKEN_RE.findall(text):
+            if token and token[0].isalpha():
+                parts.append(self._latin_word_to_farsi(token))
+            else:
+                parts.append(token)
+        return "".join(parts)
+
+    def to_finglish(self, text: str) -> str:
+        normalized = "".join(FARSI_NORMALIZATION_MAP.get(ch, ch) for ch in text)
+        parts = []
+        for token in FARSI_TOKEN_RE.findall(normalized):
+            if token and all("\u0600" <= ch <= "\u06FF" or ch == "‌" for ch in token):
+                parts.append(self._farsi_word_to_latin(token))
+            else:
+                parts.append(token)
+        return "".join(parts)
+
+    def _latin_word_to_farsi(self, word: str) -> str:
+        lowered = word.lower()
+        if lowered in FINGLISH_TO_FARSI_OVERRIDES:
+            return FINGLISH_TO_FARSI_OVERRIDES[lowered]
+
+        out: list[str] = []
+        i = 0
+        while i < len(lowered):
+            matched = False
+            for size in (3, 2):
+                chunk = lowered[i : i + size]
+                if chunk in FINGLISH_MULTI_CHAR:
+                    out.append(FINGLISH_MULTI_CHAR[chunk])
+                    i += size
+                    matched = True
+                    break
+            if matched:
+                continue
+            out.append(FINGLISH_SINGLE_CHAR.get(lowered[i], lowered[i]))
+            i += 1
+        return self._cleanup_farsi("".join(out))
+
+    def _farsi_word_to_latin(self, word: str) -> str:
+        if word in FARSI_TO_FINGLISH_OVERRIDES:
+            return FARSI_TO_FINGLISH_OVERRIDES[word]
+
+        out: list[str] = []
+        chars = list(word)
+        for index, ch in enumerate(chars):
+            if ch == "و":
+                prev = chars[index - 1] if index > 0 else ""
+                nxt = chars[index + 1] if index + 1 < len(chars) else ""
+                if prev in {"خ", "ق", "غ"}:
+                    out.append("o")
+                elif nxt in {"", "ه"}:
+                    out.append("o")
+                else:
+                    out.append("oo")
+                continue
+            if ch == "ی" and index == len(chars) - 1:
+                out.append("i")
+                continue
+            out.append(FARSI_TO_FINGLISH_SINGLE_CHAR.get(ch, ch))
+
+        return self._cleanup_finglish("".join(out))
+
+    @staticmethod
+    def _cleanup_farsi(text: str) -> str:
+        text = text.replace("اا", "آ")
+        text = text.replace("  ", " ")
+        return text.strip()
+
+    @staticmethod
+    def _cleanup_finglish(text: str) -> str:
+        text = text.replace("aaa", "aa")
+        text = text.replace("\u200c", "")
+        text = re.sub(r"\s+", " ", text)
+        return text.strip()
