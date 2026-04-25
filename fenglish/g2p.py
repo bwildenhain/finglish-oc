@@ -6,7 +6,9 @@ from dataclasses import dataclass
 import importlib.util
 import os
 from pathlib import Path
+import sys
 from typing import Any
+import zipfile
 
 from .phonemes import phonemes_to_finglish
 
@@ -23,6 +25,18 @@ class HomoGE2PEBackend:
     module_path: str | None = None
     use_gpu: bool = False
     _engine: Any | None = None
+
+    @staticmethod
+    def _project_root() -> Path:
+        return Path(__file__).resolve().parent.parent
+
+    @classmethod
+    def _default_submodule_root(cls) -> Path:
+        return cls._project_root() / "third_party" / "Homo-GE2PE-Persian"
+
+    @classmethod
+    def _runtime_root(cls) -> Path:
+        return cls._project_root() / ".g2p_runtime"
 
     def available(self) -> bool:
         try:
@@ -46,6 +60,9 @@ class HomoGE2PEBackend:
         model_path = self.model_path or os.environ.get("FENGLISH_G2P_MODEL_PATH")
 
         if not module_path or not model_path:
+            module_path, model_path = self._prepare_bundled_runtime(module_path, model_path)
+
+        if not module_path or not model_path:
             raise G2PUnavailableError("Missing G2P module or model path.")
 
         module_file = Path(module_path)
@@ -57,6 +74,9 @@ class HomoGE2PEBackend:
             raise G2PUnavailableError(f"G2P model not found: {model_dir}")
 
         try:
+            runtime_root = str(Path(module_path).resolve().parent)
+            if runtime_root not in sys.path:
+                sys.path.insert(0, runtime_root)
             spec = importlib.util.spec_from_file_location("fenglish_external_ge2pe", module_file)
             if spec is None or spec.loader is None:
                 raise G2PUnavailableError("Unable to load G2P module specification.")
@@ -69,3 +89,53 @@ class HomoGE2PEBackend:
             raise G2PUnavailableError(f"Missing G2P dependency: {exc}") from exc
         except Exception as exc:
             raise G2PUnavailableError(f"Unable to initialize G2P backend: {exc}") from exc
+
+    def _prepare_bundled_runtime(self, module_path: str | None, model_path: str | None) -> tuple[str | None, str | None]:
+        submodule_root = self._default_submodule_root()
+        if not submodule_root.exists():
+            return module_path, model_path
+
+        runtime_root = self._runtime_root()
+        runtime_root.mkdir(parents=True, exist_ok=True)
+
+        if not module_path:
+            module_path = str(runtime_root / "GE2PE.py")
+            self._ensure_file(runtime_root / "GE2PE.py", submodule_root / "assets" / "GE2PE.py")
+
+        parsivar_marker = runtime_root / "Parsivar" / "__init__.py"
+        if not parsivar_marker.exists():
+            self._extract_zip(submodule_root / "assets" / "Parsivar.zip", runtime_root)
+            self._patch_parsivar(runtime_root / "Parsivar" / "token_merger.py")
+
+        if not model_path:
+            model_dir = runtime_root / "homo-ge2pe"
+            if not (model_dir / "config.json").exists():
+                self._extract_zip(submodule_root / "model-weights" / "homo-ge2pe.zip", model_dir)
+            model_path = str(model_dir)
+
+        return module_path, model_path
+
+    @staticmethod
+    def _ensure_file(target: Path, source: Path) -> None:
+        if target.exists():
+            return
+        if not source.exists():
+            raise G2PUnavailableError(f"Bundled G2P asset not found: {source}")
+        target.write_bytes(source.read_bytes())
+
+    @staticmethod
+    def _extract_zip(zip_path: Path, destination: Path) -> None:
+        if not zip_path.exists():
+            raise G2PUnavailableError(f"Bundled G2P archive not found: {zip_path}")
+        destination.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(zip_path) as archive:
+            archive.extractall(destination)
+
+    @staticmethod
+    def _patch_parsivar(token_merger_path: Path) -> None:
+        if not token_merger_path.exists():
+            return
+        text = token_merger_path.read_text(encoding="utf-8")
+        patched = text.replace("from collections import Iterable", "from collections.abc import Iterable")
+        if patched != text:
+            token_merger_path.write_text(patched, encoding="utf-8")

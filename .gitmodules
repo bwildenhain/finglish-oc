@@ -1,0 +1,3 @@
+[submodule "third_party/Homo-GE2PE-Persian"]
+	path = third_party/Homo-GE2PE-Persian
+	url = https://github.com/MahtaFetrat/Homo-GE2PE-Persian.git
