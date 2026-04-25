@@ -6,13 +6,12 @@ from dataclasses import dataclass
 from enum import Enum
 import re
 
+from .lexicon import get_override_maps
 from .mappings import (
     FARSI_NORMALIZATION_MAP,
-    FARSI_TO_FINGLISH_OVERRIDES,
     FARSI_TO_FINGLISH_SINGLE_CHAR,
     FINGLISH_MULTI_CHAR,
     FINGLISH_SINGLE_CHAR,
-    FINGLISH_TO_FARSI_OVERRIDES,
 )
 
 
@@ -78,8 +77,9 @@ class Converter:
 
     def _latin_word_to_farsi(self, word: str) -> str:
         lowered = word.lower()
-        if lowered in FINGLISH_TO_FARSI_OVERRIDES:
-            return FINGLISH_TO_FARSI_OVERRIDES[lowered]
+        _, finglish_to_farsi = get_override_maps()
+        if lowered in finglish_to_farsi:
+            return finglish_to_farsi[lowered]
 
         out: list[str] = []
         i = 0
@@ -99,8 +99,9 @@ class Converter:
         return self._cleanup_farsi("".join(out))
 
     def _farsi_word_to_latin(self, word: str) -> str:
-        if word in FARSI_TO_FINGLISH_OVERRIDES:
-            return FARSI_TO_FINGLISH_OVERRIDES[word]
+        farsi_to_finglish, _ = get_override_maps()
+        if word in farsi_to_finglish:
+            return farsi_to_finglish[word]
 
         out: list[str] = []
         chars = list(word)
