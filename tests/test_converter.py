@@ -37,6 +37,11 @@ class ConverterTests(unittest.TestCase):
         self.assertEqual(phonemes_to_finglish("$ahr"), "shahr")
         self.assertEqual(phonemes_to_finglish("ketabe ali ast"), "ketab-e ali ast")
 
+    def test_farsi_digits_are_preserved_as_western_digits(self) -> None:
+        result = self.converter.to_finglish("سال ۱۴۰۳")
+        self.assertIn("1403", result)
+        self.assertNotIn("۱۴۰۳", result)
+
 
 if __name__ == "__main__":
     unittest.main()

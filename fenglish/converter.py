@@ -24,6 +24,8 @@ class Direction(str, Enum):
 
 LATIN_TOKEN_RE = re.compile(r"[A-Za-z']+|[^A-Za-z']+")
 FARSI_TOKEN_RE = re.compile(r"[آ-ی‌ء]+|[^آ-ی‌ء]+")
+DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+DIGIT_SPLIT_RE = re.compile(r"(\d+)")
 
 
 def detect_direction(text: str) -> Direction:
@@ -81,14 +83,38 @@ class Converter:
         return "".join(parts)
 
     def to_finglish(self, text: str) -> str:
-        normalized = "".join(FARSI_NORMALIZATION_MAP.get(ch, ch) for ch in text)
+        normalized = "".join(FARSI_NORMALIZATION_MAP.get(ch, ch) for ch in text).translate(DIGIT_TRANSLATION)
         if self.prefer_g2p:
             try:
-                return self._g2p_backend.to_finglish(normalized)
+                return self._to_finglish_preserving_digits(normalized)
             except G2PUnavailableError as exc:
                 self.last_warning = self._build_g2p_warning(str(exc), use_gpu=self.use_gpu)
 
         return self._heuristic_to_finglish(normalized)
+
+    def _to_finglish_preserving_digits(self, normalized: str) -> str:
+        parts = []
+        for chunk in DIGIT_SPLIT_RE.split(normalized):
+            if not chunk:
+                continue
+            if chunk.isdigit():
+                parts.append(chunk)
+            elif self._contains_farsi(chunk):
+                parts.append(self._convert_farsi_chunk(chunk))
+            else:
+                parts.append(chunk)
+        return "".join(parts)
+
+    def _convert_farsi_chunk(self, chunk: str) -> str:
+        leading = len(chunk) - len(chunk.lstrip())
+        trailing = len(chunk) - len(chunk.rstrip())
+        prefix = chunk[:leading]
+        suffix = chunk[len(chunk) - trailing :] if trailing else ""
+        core = chunk[leading : len(chunk) - trailing if trailing else len(chunk)]
+        if not core:
+            return chunk
+        converted = self._g2p_backend.to_finglish(core)
+        return f"{prefix}{converted}{suffix}"
 
     @staticmethod
     def _build_g2p_warning(reason: str, use_gpu: bool) -> str:
@@ -172,3 +198,7 @@ class Converter:
         text = text.replace("\u200c", "")
         text = re.sub(r"\s+", " ", text)
         return text.strip()
+
+    @staticmethod
+    def _contains_farsi(text: str) -> bool:
+        return any("\u0600" <= ch <= "\u06FF" for ch in text)

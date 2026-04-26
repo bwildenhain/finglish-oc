@@ -11,6 +11,9 @@ status. See `LICENSE` and `THIRD_PARTY_LICENSES.md`.
 `to-finglish` prefers a Persian G2P backend when available and falls back to
 the built-in heuristic converter otherwise.
 
+Numeric spans are preserved as western digits, so `۱۴۰۳` becomes `1403` rather
+than being verbalized.
+
 The repository includes `Homo-GE2PE-Persian` as a git submodule, so the model
 code and bundled archives ship with the repo instead of being downloaded
 separately.

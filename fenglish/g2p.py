@@ -178,6 +178,7 @@ class HomoGE2PEBackend:
         if not module_path:
             module_path = str(runtime_root / "GE2PE.py")
             self._ensure_file(runtime_root / "GE2PE.py", submodule_root / "assets" / "GE2PE.py")
+        self._patch_ge2pe(runtime_root / "GE2PE.py")
 
         parsivar_root = runtime_root / "Parsivar"
         parsivar_marker = parsivar_root / "__init__.py"
@@ -238,3 +239,15 @@ class HomoGE2PEBackend:
             patched_normalizer = patched_normalizer.replace(src, dst)
         if patched_normalizer != normalizer:
             normalizer_path.write_text(patched_normalizer, encoding="utf-8")
+
+    @staticmethod
+    def _patch_ge2pe(ge2pe_path: Path) -> None:
+        if not ge2pe_path.exists():
+            return
+        text = ge2pe_path.read_text(encoding="utf-8")
+        patched = text.replace(
+            "Normalizer(pinglish_conversion_needed=True)",
+            "Normalizer(pinglish_conversion_needed=True, number2text_needed=False)",
+        )
+        if patched != text:
+            ge2pe_path.write_text(patched, encoding="utf-8")
