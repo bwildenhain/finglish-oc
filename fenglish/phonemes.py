@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: EUPL-1.2 OR MIT
+# SPDX-AI-Notice: Created with assistance from GPT-5.4
 """Helpers for rendering Persian G2P output as pronunciation-faithful Finglish."""
 
 from __future__ import annotations

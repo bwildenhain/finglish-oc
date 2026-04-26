@@ -130,3 +130,4 @@ gpu_converter.to_finglish("معاون")
 
 - Project code: EUPL-1.2 or MIT
 - Third-party notices and provenance: `THIRD_PARTY_LICENSES.md`
+- AI assistance notice: `NOTICE.md`
