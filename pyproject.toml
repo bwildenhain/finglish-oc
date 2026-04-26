@@ -11,6 +11,7 @@ requires-python = ">=3.10"
 
 [project.optional-dependencies]
 g2p = [
+    "nltk>=3.8",
     "transformers>=4.49.0",
     "unidecode>=1.4.0",
 ]

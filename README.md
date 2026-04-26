@@ -44,6 +44,13 @@ pip install .[g2p]
 `torch` is installed separately on purpose so the project uses the CPU-only
 PyTorch wheels instead of a GPU build.
 
+If you installed `.[g2p]` before this fix, refresh the environment with:
+
+```bash
+pip install -U nltk
+pip install -U .[g2p]
+```
+
 By default, the converter auto-discovers the bundled submodule and extracts the
 required runtime files into `.g2p_runtime/` on first use.
 
