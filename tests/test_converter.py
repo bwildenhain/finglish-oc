@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 import unittest
 from pathlib import Path
 

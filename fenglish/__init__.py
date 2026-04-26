@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Reusable Farsi <-> Finglish converter package."""
 
 from .converter import Converter, Direction, convert, detect_direction

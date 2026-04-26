@@ -71,17 +71,14 @@ Reference file consulted upstream:
 
 - `/home/separated-dev/projekte/fenglish/github/elektito/finglish/LICENSE.txt`
 
-### `github/rowshanattar/persian-text-to-speech`
+### `persian-text-to-speech`
 
 - Used as provenance for some Farsi-to-Finglish dataset entries
 - Origin: <https://github.com/rowshanattar/persian-text-to-speech>
-- License status: no `LICENSE` file was found in the cloned repository at the
-  time this document was created
-- Compliance note:
-  - no explicit redistribution permission was identified from the repository
-    contents alone
-  - review provenance and obtain permission if you plan to redistribute copied
-    dataset material beyond your own internal use
+- License: MIT
+- Requirement:
+  - keep the MIT copyright and permission notice if redistributing copied or
+    derivative material from that project
 
 ### Local sibling project: `fenglish-cli`
 

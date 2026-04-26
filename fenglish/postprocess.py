@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Readable Finglish post-processing for G2P outputs."""
 
 from __future__ import annotations

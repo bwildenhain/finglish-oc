@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Bundled source-derived lexicons for improving transliteration quality."""
 
 from __future__ import annotations

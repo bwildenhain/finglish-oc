@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Command-line interface for the converter."""
 
 from __future__ import annotations

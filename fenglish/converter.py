@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Core conversion logic reusable by CLI or GUI layers."""
 
 from __future__ import annotations

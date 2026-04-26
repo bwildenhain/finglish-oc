@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: EUPL-1.2 OR MIT
 """Optional Persian G2P backend integration."""
 
 from __future__ import annotations
