@@ -14,6 +14,7 @@ from .mappings import (
     FINGLISH_MULTI_CHAR,
     FINGLISH_SINGLE_CHAR,
 )
+from .postprocess import postprocess_readable_finglish
 
 
 class Direction(str, Enum):
@@ -103,7 +104,7 @@ class Converter:
                 parts.append(self._convert_farsi_chunk(chunk))
             else:
                 parts.append(chunk)
-        return "".join(parts)
+        return postprocess_readable_finglish("".join(parts))
 
     def _convert_farsi_chunk(self, chunk: str) -> str:
         leading = len(chunk) - len(chunk.lstrip())

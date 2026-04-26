@@ -11,6 +11,7 @@ from typing import Any
 import zipfile
 
 from .phonemes import phonemes_to_finglish
+from .postprocess import postprocess_readable_finglish
 
 
 class G2PUnavailableError(RuntimeError):
@@ -51,7 +52,7 @@ class HomoGE2PEBackend:
         generated = self._generate(engine, [text], use_rules=True)
         if not generated:
             return text
-        return phonemes_to_finglish(generated[0])
+        return postprocess_readable_finglish(phonemes_to_finglish(generated[0]))
 
     def _load_engine(self) -> Any:
         if self._engine is not None:
@@ -131,13 +132,17 @@ class HomoGE2PEBackend:
         raise G2PUnavailableError("GPU mode requested but no supported GPU backend is available in PyTorch.")
 
     def _generate(self, engine: Any, input_list: list[str], batch_size: int = 10, use_rules: bool = False, use_dict: bool = False) -> list[str]:
-        output_list: list[str] = []
+        output_list: list[str] = [""] * len(input_list)
         normalized_inputs = [engine.norma.normalize(text).replace("ك", "ک") for text in input_list]
         raw_inputs = normalized_inputs
         normalized_inputs = [text.replace("ِ", "").replace("ُ", "").replace("َ", "") for text in normalized_inputs]
 
-        for index in range(0, len(normalized_inputs), batch_size):
-            batch = normalized_inputs[index : index + batch_size]
+        indexed_inputs = [(index, text) for index, text in enumerate(normalized_inputs) if text]
+
+        for start in range(0, len(indexed_inputs), batch_size):
+            batch_items = indexed_inputs[start : start + batch_size]
+            batch_indexes = [index for index, _ in batch_items]
+            batch = [text for _, text in batch_items]
             in_ids = engine.tokenizer(
                 batch,
                 padding=True,
@@ -155,7 +160,13 @@ class HomoGE2PEBackend:
                 max_length=512,
                 early_stopping=True,
             )
-            output_list += engine.tokenizer.batch_decode(out_ids, skip_special_tokens=True)
+            decoded = engine.tokenizer.batch_decode(out_ids, skip_special_tokens=True)
+            for index, item in zip(batch_indexes, decoded):
+                output_list[index] = item
+
+        for index, text in enumerate(normalized_inputs):
+            if not text:
+                output_list[index] = raw_inputs[index]
 
         if use_dict:
             for index in range(len(normalized_inputs)):

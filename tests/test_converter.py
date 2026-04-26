@@ -1,8 +1,10 @@
 import unittest
+from pathlib import Path
 
 from fenglish import Converter, convert, detect_direction
 from fenglish.converter import Direction
 from fenglish.phonemes import phonemes_to_finglish
+from fenglish.postprocess import postprocess_readable_finglish
 
 
 class ConverterTests(unittest.TestCase):
@@ -41,6 +43,11 @@ class ConverterTests(unittest.TestCase):
         result = self.converter.to_finglish("سال ۱۴۰۳")
         self.assertIn("1403", result)
         self.assertNotIn("۱۴۰۳", result)
+
+    def test_firdousi_postprocess_matches_fixed_review(self) -> None:
+        original = Path("tests/data/review/firdousi.finglish.txt").read_text(encoding="utf-8").strip()
+        fixed = Path("tests/data/review/firdousi.finglish.fixed.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(postprocess_readable_finglish(original), fixed)
 
 
 if __name__ == "__main__":
