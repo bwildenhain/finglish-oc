@@ -25,8 +25,14 @@ Or run the bundled setup script:
 ./scripts/setup_venv.sh
 ```
 
-The setup script auto-detects an NVIDIA GPU with `nvidia-smi` and installs a
-GPU-capable `torch` build when one is available. You can force the mode:
+The setup script auto-detects supported GPU environments and installs a
+matching `torch` build when possible:
+
+- NVIDIA via `nvidia-smi`
+- AMD/ROCm via `rocm-smi` or `rocminfo`
+- Intel XPU via `xpu-smi` or `intel_gpu_top`
+
+You can still force the mode:
 
 ```bash
 ./scripts/setup_venv.sh --gpu
@@ -60,13 +66,21 @@ pip install .[g2p]
 PyTorch wheels instead of a GPU build.
 
 If you want a GPU-enabled install instead, install `torch` from the default
-index and then enable GPU at runtime with `--gpu` or `Converter(use_gpu=True)`:
+index for NVIDIA, the ROCm index for AMD, or the XPU index for Intel, then
+enable GPU at runtime with `--gpu` or `Converter(use_gpu=True)`:
 
 ```bash
 pip install torch
+# or: pip install --index-url https://download.pytorch.org/whl/rocm6.2.4 torch
+# or: pip install --index-url https://download.pytorch.org/whl/xpu torch
 pip install .[g2p]
 python -m fenglish --gpu --direction to-finglish "معاون"
 ```
+
+The runtime uses whatever backend your PyTorch build exposes:
+
+- `cuda` for NVIDIA and ROCm-enabled AMD builds
+- `xpu` for Intel XPU builds
 
 If you installed `.[g2p]` before this fix, refresh the environment with:
 

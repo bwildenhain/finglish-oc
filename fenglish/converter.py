@@ -94,11 +94,13 @@ class Converter:
     def _build_g2p_warning(reason: str, use_gpu: bool) -> str:
         message = f"Warning: G2P backend unavailable, falling back to heuristic transliteration ({reason})."
         if reason.startswith("Missing G2P dependency:"):
-            install_hint = "`pip install torch && pip install -U .[g2p]`" if use_gpu else "`pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install -U .[g2p]`"
+            install_hint = "`./scripts/setup_venv.sh --gpu`" if use_gpu else "`./scripts/setup_venv.sh --cpu`"
             return (
                 f"{message} Activate your venv and install the optional model stack with "
                 f"{install_hint}."
             )
+        if reason == "GPU mode requested but no supported GPU backend is available in PyTorch.":
+            return f"{message} Reinstall the environment with `./scripts/setup_venv.sh --gpu` or run without `--gpu`."
         return message
 
     def _heuristic_to_finglish(self, normalized: str) -> str:

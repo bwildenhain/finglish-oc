@@ -25,6 +25,7 @@ class HomoGE2PEBackend:
     module_path: str | None = None
     use_gpu: bool = False
     _engine: Any | None = None
+    _device: Any | None = None
 
     @staticmethod
     def _project_root() -> Path:
@@ -47,7 +48,7 @@ class HomoGE2PEBackend:
 
     def to_finglish(self, text: str) -> str:
         engine = self._load_engine()
-        generated = engine.generate([text], use_rules=True)
+        generated = self._generate(engine, [text], use_rules=True)
         if not generated:
             return text
         return phonemes_to_finglish(generated[0])
@@ -91,17 +92,80 @@ class HomoGE2PEBackend:
             raise G2PUnavailableError(f"Unable to initialize G2P backend: {exc}") from exc
 
     def _build_engine(self, ge2pe: Any, model_dir: Path) -> Any:
+        torch = self._load_torch()
+        self._device = self._select_device(torch)
+
         try:
             from transformers.utils import logging as hf_logging
         except ModuleNotFoundError:
-            return ge2pe(model_path=str(model_dir), GPU=self.use_gpu)
+            engine = ge2pe(model_path=str(model_dir), GPU=False)
+            engine.model = engine.model.to(self._device)
+            return engine
 
         previous_verbosity = hf_logging.get_verbosity()
         hf_logging.set_verbosity_error()
         try:
-            return ge2pe(model_path=str(model_dir), GPU=self.use_gpu)
+            engine = ge2pe(model_path=str(model_dir), GPU=False)
+            engine.model = engine.model.to(self._device)
+            return engine
         finally:
             hf_logging.set_verbosity(previous_verbosity)
+
+    def _load_torch(self) -> Any:
+        try:
+            import torch
+        except ModuleNotFoundError as exc:
+            raise G2PUnavailableError(f"Missing G2P dependency: {exc}") from exc
+        return torch
+
+    def _select_device(self, torch: Any) -> Any:
+        if not self.use_gpu:
+            return torch.device("cpu")
+
+        if torch.cuda.is_available():
+            return torch.device("cuda")
+
+        if hasattr(torch, "xpu") and torch.xpu.is_available():
+            return torch.device("xpu")
+
+        raise G2PUnavailableError("GPU mode requested but no supported GPU backend is available in PyTorch.")
+
+    def _generate(self, engine: Any, input_list: list[str], batch_size: int = 10, use_rules: bool = False, use_dict: bool = False) -> list[str]:
+        output_list: list[str] = []
+        normalized_inputs = [engine.norma.normalize(text).replace("ك", "ک") for text in input_list]
+        raw_inputs = normalized_inputs
+        normalized_inputs = [text.replace("ِ", "").replace("ُ", "").replace("َ", "") for text in normalized_inputs]
+
+        for index in range(0, len(normalized_inputs), batch_size):
+            batch = normalized_inputs[index : index + batch_size]
+            in_ids = engine.tokenizer(
+                batch,
+                padding=True,
+                add_special_tokens=False,
+                return_attention_mask=True,
+                return_tensors="pt",
+            )
+            input_ids = in_ids["input_ids"].to(self._device)
+            attention_mask = in_ids["attention_mask"].to(self._device)
+            out_ids = engine.model.generate(
+                input_ids,
+                attention_mask=attention_mask,
+                num_beams=5,
+                min_length=1,
+                max_length=512,
+                early_stopping=True,
+            )
+            output_list += engine.tokenizer.batch_decode(out_ids, skip_special_tokens=True)
+
+        if use_dict:
+            for index in range(len(normalized_inputs)):
+                output_list[index] = engine.lexicon(normalized_inputs[index], output_list[index])
+
+        if use_rules:
+            for index in range(len(normalized_inputs)):
+                output_list[index] = engine.rules(raw_inputs[index], output_list[index])
+
+        return [item.strip() for item in output_list]
 
     def _prepare_bundled_runtime(self, module_path: str | None, model_path: str | None) -> tuple[str | None, str | None]:
         submodule_root = self._default_submodule_root()
