@@ -49,6 +49,21 @@ class ConverterTests(unittest.TestCase):
         fixed = Path("tests/data/review/firdousi.finglish.fixed.txt").read_text(encoding="utf-8").strip()
         self.assertEqual(postprocess_readable_finglish(original), fixed)
 
+    def test_ibn_sina_postprocess_matches_fixed_review(self) -> None:
+        original = Path("tests/data/review/ibn_sina.finglish.txt").read_text(encoding="utf-8").strip()
+        fixed = Path("tests/data/review/ibn_sina.finglish.fixed.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(postprocess_readable_finglish(original), fixed)
+
+    def test_tehran_postprocess_matches_fixed_review(self) -> None:
+        original = Path("tests/data/review/tehran.finglish.txt").read_text(encoding="utf-8").strip()
+        fixed = Path("tests/data/review/tehran.finglish.fixed.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(postprocess_readable_finglish(original), fixed)
+
+    def test_shahname_postprocess_matches_fixed_review(self) -> None:
+        original = Path("tests/data/review/shahname.finglish.txt").read_text(encoding="utf-8").strip()
+        fixed = Path("tests/data/review/shahname.finglish.fixed.txt").read_text(encoding="utf-8").strip()
+        self.assertEqual(postprocess_readable_finglish(original), fixed)
+
 
 if __name__ == "__main__":
     unittest.main()

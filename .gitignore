@@ -4,6 +4,8 @@ __pycache__/
 .mypy_cache/
 .venv/
 .~lock.*
+*.swp
 .g2p_runtime/
 build/
 *.egg-info/
+tests/review
