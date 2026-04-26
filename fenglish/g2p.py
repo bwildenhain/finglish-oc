@@ -102,10 +102,11 @@ class HomoGE2PEBackend:
             module_path = str(runtime_root / "GE2PE.py")
             self._ensure_file(runtime_root / "GE2PE.py", submodule_root / "assets" / "GE2PE.py")
 
-        parsivar_marker = runtime_root / "Parsivar" / "__init__.py"
+        parsivar_root = runtime_root / "Parsivar"
+        parsivar_marker = parsivar_root / "__init__.py"
         if not parsivar_marker.exists():
             self._extract_zip(submodule_root / "assets" / "Parsivar.zip", runtime_root)
-            self._patch_parsivar(runtime_root / "Parsivar" / "token_merger.py")
+        self._patch_parsivar(parsivar_root)
 
         if not model_path:
             model_dir = runtime_root / "homo-ge2pe"
@@ -132,10 +133,31 @@ class HomoGE2PEBackend:
             archive.extractall(destination)
 
     @staticmethod
-    def _patch_parsivar(token_merger_path: Path) -> None:
+    def _patch_parsivar(parsivar_root: Path) -> None:
+        token_merger_path = parsivar_root / "token_merger.py"
         if not token_merger_path.exists():
             return
         text = token_merger_path.read_text(encoding="utf-8")
         patched = text.replace("from collections import Iterable", "from collections.abc import Iterable")
         if patched != text:
             token_merger_path.write_text(patched, encoding="utf-8")
+
+        normalizer_path = parsivar_root / "normalizer.py"
+        if not normalizer_path.exists():
+            return
+        normalizer = normalizer_path.read_text(encoding="utf-8")
+        resource_dir = parsivar_root / "resource" / "normalizer"
+        g2p_resources_dir = parsivar_root.parent / "g2p_resources"
+        replacements = {
+            "'./Parsivar/resource/normalizer/N_cctt.txt'": repr(str(resource_dir / "N_cctt.txt")),
+            "'./Parsivar/resource/normalizer/Normalizer_WrongCompound.txt'": repr(str(resource_dir / "Normalizer_WrongCompound.txt")),
+            "'./g2p_resources/look_up_t_farsi_extra_of_ariana_b_punch_EN_extra_of_nevisa.pkl'": repr(str(g2p_resources_dir / "look_up_t_farsi_extra_of_ariana_b_punch_EN_extra_of_nevisa.pkl")),
+            "'./g2p_resources/list_homograph.pkl'": repr(str(g2p_resources_dir / "list_homograph.pkl")),
+            "'/home/shadbash/g2p/parsivar/resource/normalizer/N_cctt.txt'": repr(str(resource_dir / "N_cctt.txt")),
+            "'/home/shadbash/g2p/parsivar/resource/normalizer/Normalizer_WrongCompound.txt'": repr(str(resource_dir / "Normalizer_WrongCompound.txt")),
+        }
+        patched_normalizer = normalizer
+        for src, dst in replacements.items():
+            patched_normalizer = patched_normalizer.replace(src, dst)
+        if patched_normalizer != normalizer:
+            normalizer_path.write_text(patched_normalizer, encoding="utf-8")
