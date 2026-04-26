@@ -25,11 +25,20 @@ Or run the bundled setup script:
 ./scripts/setup_venv.sh
 ```
 
+The setup script auto-detects an NVIDIA GPU with `nvidia-smi` and installs a
+GPU-capable `torch` build when one is available. You can force the mode:
+
+```bash
+./scripts/setup_venv.sh --gpu
+./scripts/setup_venv.sh --cpu
+```
+
 ## Usage
 
 ```bash
 python -m fenglish --direction to-farsi salam
 python -m fenglish --direction to-finglish سلام
+python -m fenglish --gpu --direction to-finglish "معاون"
 ```
 
 ## Optional G2P Backend
@@ -49,6 +58,15 @@ pip install .[g2p]
 
 `torch` is installed separately on purpose so the project uses the CPU-only
 PyTorch wheels instead of a GPU build.
+
+If you want a GPU-enabled install instead, install `torch` from the default
+index and then enable GPU at runtime with `--gpu` or `Converter(use_gpu=True)`:
+
+```bash
+pip install torch
+pip install .[g2p]
+python -m fenglish --gpu --direction to-finglish "معاون"
+```
 
 If you installed `.[g2p]` before this fix, refresh the environment with:
 
@@ -80,4 +98,7 @@ from fenglish import Converter
 converter = Converter()
 converter.to_farsi("aseman abi")
 converter.to_finglish("سلام")
+
+gpu_converter = Converter(use_gpu=True)
+gpu_converter.to_finglish("معاون")
 ```

@@ -23,6 +23,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="finglish-oc", description="Convert Farsi and Finglish text.")
     parser.add_argument("text", nargs="*", help="Text to convert. If omitted, read from stdin.")
     parser.add_argument("--direction", choices=[d.value for d in Direction], default=Direction.AUTO.value)
+    parser.add_argument("--gpu", action="store_true", help="Use GPU for the G2P backend when available.")
     return parser
 
 
@@ -32,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
     if not text:
         print("No input text provided.", file=sys.stderr)
         return 2
-    converter = Converter()
+    converter = Converter(use_gpu=args.gpu)
     print(converter.convert(text, args.direction))
     if converter.last_warning:
         print(_format_warning(converter.last_warning), file=sys.stderr)
