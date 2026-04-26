@@ -3,9 +3,20 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 
 from .converter import Converter, Direction
+
+
+def _supports_color(stream: object) -> bool:
+    return bool(getattr(stream, "isatty", lambda: False)()) and os.environ.get("TERM") != "dumb"
+
+
+def _format_warning(message: str) -> str:
+    if _supports_color(sys.stderr):
+        return f"\033[33m{message}\033[0m"
+    return message
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,7 +32,10 @@ def main(argv: list[str] | None = None) -> int:
     if not text:
         print("No input text provided.", file=sys.stderr)
         return 2
-    print(Converter().convert(text, args.direction))
+    converter = Converter()
+    print(converter.convert(text, args.direction))
+    if converter.last_warning:
+        print(_format_warning(converter.last_warning), file=sys.stderr)
     return 0
 
 

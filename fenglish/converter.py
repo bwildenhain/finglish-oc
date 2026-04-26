@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 import re
 
@@ -46,6 +46,7 @@ class Converter:
     g2p_model_path: str | None = None
     g2p_module_path: str | None = None
     use_gpu: bool = False
+    last_warning: str | None = field(init=False, default=None)
 
     def __post_init__(self) -> None:
         self._g2p_backend = HomoGE2PEBackend(
@@ -62,6 +63,7 @@ class Converter:
         return direction
 
     def convert(self, text: str, direction: Direction | str = Direction.AUTO) -> str:
+        self.last_warning = None
         resolved = self.resolve_direction(text, direction)
         if resolved is Direction.TO_FARSI:
             return self.to_farsi(text)
@@ -83,8 +85,8 @@ class Converter:
         if self.prefer_g2p:
             try:
                 return self._g2p_backend.to_finglish(normalized)
-            except G2PUnavailableError:
-                pass
+            except G2PUnavailableError as exc:
+                self.last_warning = f"Warning: G2P backend unavailable, falling back to heuristic transliteration ({exc})."
 
         return self._heuristic_to_finglish(normalized)
 
