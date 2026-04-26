@@ -34,11 +34,15 @@ Initialize the submodule after cloning:
 git submodule update --init --recursive
 ```
 
-Install optional dependencies:
+Install CPU-only PyTorch first, then the optional G2P dependencies:
 
 ```bash
+pip install --index-url https://download.pytorch.org/whl/cpu torch
 pip install .[g2p]
 ```
+
+`torch` is installed separately on purpose so the project uses the CPU-only
+PyTorch wheels instead of a GPU build.
 
 By default, the converter auto-discovers the bundled submodule and extracts the
 required runtime files into `.g2p_runtime/` on first use.
