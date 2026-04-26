@@ -8,6 +8,9 @@ This repository's own code is dual-licensed under EUPL-1.2 or MIT. Third-party
 code, models, and source-derived data remain under their own licenses or
 provenance status. See `LICENSE`, `LICENSE-MIT`, and `THIRD_PARTY_LICENSES.md`.
 
+The primary location of this repository is currently
+https://gitlab-ce.hs-bochum.de/bwildenhain/finglish-oc/.
+
 `to-finglish` prefers a Persian G2P backend when available and falls back to
 the built-in heuristic converter otherwise.
 
