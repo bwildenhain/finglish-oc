@@ -19,6 +19,12 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 ```
 
+Or run the bundled setup script:
+
+```bash
+./scripts/setup_venv.sh
+```
+
 ## Usage
 
 ```bash

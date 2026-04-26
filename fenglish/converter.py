@@ -86,9 +86,19 @@ class Converter:
             try:
                 return self._g2p_backend.to_finglish(normalized)
             except G2PUnavailableError as exc:
-                self.last_warning = f"Warning: G2P backend unavailable, falling back to heuristic transliteration ({exc})."
+                self.last_warning = self._build_g2p_warning(str(exc))
 
         return self._heuristic_to_finglish(normalized)
+
+    @staticmethod
+    def _build_g2p_warning(reason: str) -> str:
+        message = f"Warning: G2P backend unavailable, falling back to heuristic transliteration ({reason})."
+        if reason.startswith("Missing G2P dependency:"):
+            return (
+                f"{message} Activate your venv and install the optional model stack with "
+                "`pip install --index-url https://download.pytorch.org/whl/cpu torch && pip install -U .[g2p]`."
+            )
+        return message
 
     def _heuristic_to_finglish(self, normalized: str) -> str:
         parts = []
