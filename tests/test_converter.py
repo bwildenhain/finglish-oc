@@ -33,6 +33,9 @@ class ConverterTests(unittest.TestCase):
     def test_phoneme_renderer_normalizes_model_output(self) -> None:
         self.assertEqual(phonemes_to_finglish("@/st"), "ast")
         self.assertEqual(phonemes_to_finglish("pajoohesh1"), "pajoohesh")
+        self.assertEqual(phonemes_to_finglish("xub"), "khub")
+        self.assertEqual(phonemes_to_finglish("$ahr"), "shahr")
+        self.assertEqual(phonemes_to_finglish("ketabe ali ast"), "ketab-e ali ast")
 
 
 if __name__ == "__main__":
