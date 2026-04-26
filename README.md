@@ -2,6 +2,12 @@
 
 Best-effort Farsi <-> Finglish transliteration library and CLI.
 
+Copyright (c) 2026 Benedikt Wildenhain <benedikt.wildenhain@hs-bochum.de>
+
+This repository's own code is licensed under the EUPL-1.2. Third-party code,
+models, and source-derived data remain under their own licenses or provenance
+status. See `LICENSE` and `THIRD_PARTY_LICENSES.md`.
+
 `to-finglish` prefers a Persian G2P backend when available and falls back to
 the built-in heuristic converter otherwise.
 
@@ -116,3 +122,8 @@ converter.to_finglish("سلام")
 gpu_converter = Converter(use_gpu=True)
 gpu_converter.to_finglish("معاون")
 ```
+
+## Licensing
+
+- Project code: EUPL-1.2
+- Third-party notices and provenance: `THIRD_PARTY_LICENSES.md`
