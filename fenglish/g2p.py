@@ -83,12 +83,25 @@ class HomoGE2PEBackend:
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             ge2pe = getattr(module, "GE2PE")
-            self._engine = ge2pe(model_path=str(model_dir), GPU=self.use_gpu)
+            self._engine = self._build_engine(ge2pe, model_dir)
             return self._engine
         except ModuleNotFoundError as exc:
             raise G2PUnavailableError(f"Missing G2P dependency: {exc}") from exc
         except Exception as exc:
             raise G2PUnavailableError(f"Unable to initialize G2P backend: {exc}") from exc
+
+    def _build_engine(self, ge2pe: Any, model_dir: Path) -> Any:
+        try:
+            from transformers.utils import logging as hf_logging
+        except ModuleNotFoundError:
+            return ge2pe(model_path=str(model_dir), GPU=self.use_gpu)
+
+        previous_verbosity = hf_logging.get_verbosity()
+        hf_logging.set_verbosity_error()
+        try:
+            return ge2pe(model_path=str(model_dir), GPU=self.use_gpu)
+        finally:
+            hf_logging.set_verbosity(previous_verbosity)
 
     def _prepare_bundled_runtime(self, module_path: str | None, model_path: str | None) -> tuple[str | None, str | None]:
         submodule_root = self._default_submodule_root()

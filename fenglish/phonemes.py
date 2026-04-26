@@ -21,6 +21,7 @@ def phonemes_to_finglish(text: str) -> str:
     # Normalize a few common model spellings to a stable Finglish style.
     replacements = {
         "$": "sh",
+        ";": "zh",
         "x": "kh",
         "aa": "aa",
         "oo": "oo",
