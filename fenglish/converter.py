@@ -25,10 +25,19 @@ class Direction(str, Enum):
     AUTO = "auto"
 
 
-LATIN_TOKEN_RE = re.compile(r"[A-Za-z']+|[^A-Za-z']+")
+LATIN_TOKEN_RE = re.compile(r"[A-Za-zĀāĪīŪū'’]+|[^A-Za-zĀāĪīŪū'’]+")
 FARSI_TOKEN_RE = re.compile(r"[آ-ی‌ء]+|[^آ-ی‌ء]+")
 DIGIT_TRANSLATION = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 DIGIT_SPLIT_RE = re.compile(r"(\d+)")
+FINGLISH_INPUT_NORMALIZATION = str.maketrans({
+    "ā": "aa",
+    "Ā": "Aa",
+    "ī": "ee",
+    "Ī": "Ee",
+    "ū": "oo",
+    "Ū": "Oo",
+    "’": "'",
+})
 
 
 def detect_direction(text: str) -> Direction:
@@ -77,6 +86,7 @@ class Converter:
         raise ValueError(f"Unsupported direction: {direction}")
 
     def to_farsi(self, text: str) -> str:
+        text = self._normalize_finglish_input(text)
         parts = []
         for token in LATIN_TOKEN_RE.findall(text):
             if token and token[0].isalpha():
@@ -144,6 +154,9 @@ class Converter:
     def _latin_word_to_farsi(self, word: str) -> str:
         lowered = word.lower()
         _, finglish_to_farsi = get_override_maps()
+        simplified = self._simplify_finglish_lookup(lowered)
+        if simplified in finglish_to_farsi:
+            return finglish_to_farsi[simplified]
         if lowered in finglish_to_farsi:
             return finglish_to_farsi[lowered]
 
@@ -201,6 +214,14 @@ class Converter:
         text = text.replace("\u200c", "")
         text = re.sub(r"\s+", " ", text)
         return text.strip()
+
+    @staticmethod
+    def _normalize_finglish_input(text: str) -> str:
+        return text.translate(FINGLISH_INPUT_NORMALIZATION)
+
+    @staticmethod
+    def _simplify_finglish_lookup(text: str) -> str:
+        return text.replace("aa", "a").replace("ee", "i").replace("oo", "u")
 
     @staticmethod
     def _contains_farsi(text: str) -> bool:

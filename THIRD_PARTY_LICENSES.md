@@ -55,7 +55,7 @@ See upstream files for the authoritative text:
 
 ## Source-Derived Rules And Lexicon Data
 
-### `github/elektito/finglish`
+### elektito/finglish.git 
 
 - Used for rule ideas, tests, and source-derived lexical data included in this
   repository
@@ -69,7 +69,7 @@ See upstream files for the authoritative text:
 
 Reference file consulted upstream:
 
-- `/home/separated-dev/projekte/fenglish/github/elektito/finglish/LICENSE.txt`
+- `https://github.com/elektito/finglish`
 
 ### `persian-text-to-speech`
 
@@ -79,17 +79,6 @@ Reference file consulted upstream:
 - Requirement:
   - keep the MIT copyright and permission notice if redistributing copied or
     derivative material from that project
-
-### Local sibling project: `fenglish-cli`
-
-- Used as provenance for imported benchmark and candidate pairs
-- Source path used during development:
-  - `/home/separated-dev/projekte/fenglish/fenglish-cli`
-- License status: no `LICENSE` file was found in that project directory at the
-  time this document was created
-- Compliance note:
-  - treat imported benchmark-derived data as requiring manual provenance review
-    before wider redistribution
 
 ## Python Dependencies
 
