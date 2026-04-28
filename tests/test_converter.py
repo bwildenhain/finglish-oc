@@ -19,6 +19,20 @@ class ConverterTests(unittest.TestCase):
     def test_farsi_to_finglish_phrase(self) -> None:
         self.assertEqual(self.converter.to_finglish("سلام"), "salam")
 
+    def test_to_farsi_normalizes_extended_latin_vowels(self) -> None:
+        self.assertEqual(self.converter.to_farsi("āb"), "آب")
+        self.assertEqual(self.converter.to_farsi("tehrān"), "تهران")
+        self.assertEqual(self.converter.to_farsi("Khayyām"), "خیام")
+        self.assertEqual(self.converter.to_farsi("mūsīqī"), "موسیقی")
+        self.assertEqual(self.converter.to_farsi("shīr"), "شیر")
+        self.assertEqual(self.converter.to_farsi("nūr"), "نور")
+
+    def test_to_farsi_normalizes_extended_latin_vowels_in_sentences(self) -> None:
+        self.assertEqual(self.converter.to_farsi("salam mūsīqī"), "سلام موسیقی")
+
+    def test_to_farsi_common_name_overrides(self) -> None:
+        self.assertEqual(self.converter.to_farsi("Hafez Sa'di Rumi Ferdowsi Molavi"), "حافظ سعدی رومی فردوسی مولوی")
+
     def test_source_lexicon_word_pair(self) -> None:
         self.assertEqual(self.converter.to_farsi("brand"), "برند")
         self.assertEqual(self.converter.to_finglish("برند"), "berand")
